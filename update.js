@@ -1,7 +1,7 @@
 // Meldet, wenn auf dem Server eine neuere Version liegt als die geöffnete.
 (() => {
   const HIER = document.querySelector('meta[name="knausr-stand"]')?.content;
-  const DATEIEN = ['./', 'index.html', 'shim.js', 'update.js', 'cloud.js', 'manifest.webmanifest'];
+  const DATEIEN = ['./', 'index.html', 'shim.js', 'update.js', 'beleg.js', 'cloud.js', 'manifest.webmanifest'];
   let neu = null, zuletzt = 0;
   const leiste = document.createElement('div');
   leiste.id = 'neu'; leiste.hidden = true;

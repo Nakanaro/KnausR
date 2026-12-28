@@ -16,11 +16,14 @@ r('<meta name="viewport" content="width=device-width,initial-scale=1">', '''<met
 <meta name="apple-mobile-web-app-title" content="KnausR"><meta name="robots" content="noindex"><meta name="knausr-stand" content="__STAND__">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#070f26" media="(prefers-color-scheme:dark)">
 <style>nav{padding-bottom:env(safe-area-inset-bottom)}#band{padding-top:calc(6px + env(safe-area-inset-top))!important}body{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}</style>''')
-r('Belege auslesen geht nur, wenn du die App angemeldet in Claude öffnest.', 'Das Auslesen per Foto kommt in einem späteren Schritt. Bis dahin tippst du Belege von Hand ein.')
+r('Claude liest Laden, Datum und Artikel aus. Das Foto wird dafür an Claude geschickt, aber nicht in der App gespeichert. Einen langen Bon kannst du in mehreren Fotos auswählen.', 'Dein Handy liest Laden, Datum und Artikel selbst aus. Das Foto verlässt dein Gerät nicht und wird nicht gespeichert. Am besten klappt es bei gutem Licht, glatt, gerade und formatfüllend. Einen langen Bon kannst du in mehreren Fotos auswählen.')
+r('<p class="mut">Das dauert meist unter einer Minute. Beim ersten Mal fragt Claude nach deiner Erlaubnis.</p>', '<p class="mut">Das dauert meist unter einer Minute. Beim ersten Mal wird die Texterkennung geladen, etwa 5 MB.</p><p id="scanstand" role="status" style="font-weight:600"></p>')
+r("null,h.join(' '))", "null,['Vom Handy gelesen, bitte kurz prüfen.',...h].join(' '))")
+r("const t={not_granted:", "const t={offline:'Die Texterkennung konnte nicht geladen werden. Dafür brauchst du beim ersten Mal Internet.',not_granted:")
 i = s.rindex('<script>\n{')
-s = s[:i] + '<script src="shim.js"></script>\n<script src="update.js"></script>\n<script type="module" src="cloud.js"></script>\n' + s[i:]
+s = s[:i] + '<script src="shim.js"></script>\n<script src="update.js"></script>\n<script src="beleg.js"></script>\n<script type="module" src="cloud.js"></script>\n' + s[i:]
 h = hashlib.sha256(s.encode())
-for f in ('shim.js', 'update.js', 'cloud.js', 'manifest.webmanifest', 'werkzeug/sw.vorlage.js'): h.update((W / f).read_bytes())
+for f in ('shim.js', 'update.js', 'beleg.js', 'cloud.js', 'manifest.webmanifest', 'werkzeug/sw.vorlage.js'): h.update((W / f).read_bytes())
 stand = h.hexdigest()[:10]
 (W / 'index.html').write_text(s.replace('__STAND__', stand), encoding='utf-8')
 (W / 'version.json').write_text('{"stand":"' + stand + '"}\n', encoding='utf-8')

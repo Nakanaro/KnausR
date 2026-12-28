@@ -1,6 +1,6 @@
 // Offline-Start: App-Dateien kommen aus dem Netz, ohne Netz aus dem Zwischenspeicher.
 const CACHE = 'knausr-__STAND__';
-const DATEIEN = ['./', 'index.html', 'shim.js', 'update.js', 'cloud.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const DATEIEN = ['./', 'index.html', 'shim.js', 'update.js', 'beleg.js', 'cloud.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 const SDK = ['app', 'auth', 'firestore'].map(n => `https://www.gstatic.com/firebasejs/13.5.1/firebase-${n}.js`);
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE);

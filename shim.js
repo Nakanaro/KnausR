@@ -11,6 +11,6 @@
     return { status: 'saved' };
   };
   window.KNAUSR.speichern = speichern;
-  window.claude = { use: async name => name === 'db' ? window.KNAUSR.db : name === 'downloads' ? { save: speichern } : null };
+  window.claude = { use: async name => name === 'db' ? window.KNAUSR.db : name === 'sample' ? window.KNAUSR.beleg : name === 'downloads' ? { save: speichern } : null };
   if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(console.error));
 })();
