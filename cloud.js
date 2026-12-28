@@ -142,10 +142,18 @@ customElements.define('claude-header', class extends HTMLElement {
     this.innerHTML = `<section style="margin-top:8px"><h2>Daten und Konto</h2><p class="mut" style="margin:6px 0 12px">Eine Sicherung enthält alle Posten, Belege und Kategorien. Bewahre sie gut auf.</p>
     <div class="row" style="flex-wrap:wrap"><button class="b" id="ds">Daten sichern</button><button class="b" id="dl">Sicherung laden</button><input type="file" id="dfile" accept=".json,application/json" hidden></div><p id="dt" role="status" style="margin-top:12px"></p>
     <div id="dj" class="row" style="flex-wrap:wrap;margin-top:8px" hidden><button class="b p" id="dok">Jetzt laden</button><button class="b" id="dno">Abbrechen</button></div>
-    <p class="mut" id="dn" style="margin:20px 0 8px"></p><button class="b" id="dab">Abmelden</button></section>`;
+    <p class="mut" id="dn" style="margin:20px 0 8px"></p><button class="b" id="dab">Abmelden</button></section>
+    <section><h2>Version</h2><p class="mut" id="dv" role="status" style="margin:6px 0 12px"></p><button class="b" id="dvp">Nach neuer Version suchen</button></section>`;
     const q = id => this.querySelector('#' + id), t = x => { q('dt').textContent = x; };
     q('dn').textContent = nutzer ? 'Angemeldet als ' + nutzer.email : '';
     q('dab').onclick = abmelden;
+    q('dv').textContent = 'Du nutzt Version ' + window.KNAUSR.update.stand + '.';
+    q('dvp').onclick = async () => {
+      q('dvp').disabled = true; q('dv').textContent = 'Wird geprüft …';
+      const r = await window.KNAUSR.update.pruefen();
+      q('dv').textContent = r ? 'Es gibt eine neue Version. Tippe unten auf „Aktualisieren“.' : r === false ? 'Du hast die neueste Version.' : 'Das ließ sich gerade nicht prüfen. Hast du Internet?';
+      q('dvp').disabled = false;
+    };
     q('ds').onclick = async () => {
       try {
         const aus = { app: 'KnausR', version: 1, erstellt: new Date().toISOString() };
