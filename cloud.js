@@ -13,11 +13,14 @@ const WURZEL = 'haushalt/main/', SAMMLUNGEN = ['posten', 'kategorien', 'buchunge
 
 const box = document.createElement('div');
 box.id = 'login';
-box.innerHTML = `<style>#login{position:fixed;inset:0;z-index:20;background:var(--bg);color:var(--ink);display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center}#login[hidden]{display:none}#login img{width:132px;height:132px;border-radius:30px}#login h2{font-size:32px;font-weight:800}#login p{max-width:32ch}</style>
-<img src="icons/icon-192.png" alt=""><h2>KnausR</h2><p id="lt" role="status">Einen Moment …</p><button class="b p" id="lb" hidden>Mit Google anmelden</button><button class="b" id="la" hidden>Anderes Konto verwenden</button>`;
+box.innerHTML = `<style>#login{position:fixed;inset:0;z-index:20;background:var(--bg);color:var(--ink);display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center}#login[hidden]{display:none}#login img{width:132px;height:132px;border-radius:30px}#login h2{font-size:32px;font-weight:800}#login p{max-width:34ch}#login form{display:grid;gap:10px;width:min(320px,86vw);text-align:start}#login .od{color:var(--mut);font-size:14px}#login .tx{border:0;background:none;min-height:44px;font-weight:600;text-decoration:underline}#login{overflow:auto}</style>
+<img src="icons/icon-192.png" alt=""><h2>KnausR</h2><p id="lt" role="status">Einen Moment …</p><button class="b p" id="lb" hidden>Mit Google anmelden</button>
+<form id="lf" hidden><p class="od" style="text-align:center;max-width:none">oder mit E-Mail</p><label class="f">E-Mail<input id="le" name="email" type="email" autocomplete="username" autocapitalize="none" required></label><label class="f" id="lpw">Passwort<input id="lp" name="password" type="password" autocomplete="current-password" required></label><button class="b p" id="ls">Anmelden</button>
+<button type="button" class="tx" id="ln"></button><button type="button" class="tx" id="lv">Passwort vergessen</button></form>
+<button class="b p" id="lk" hidden>Ich habe bestätigt</button><button class="b" id="lm" hidden>E-Mail noch einmal senden</button><button class="b" id="la" hidden>Anderes Konto verwenden</button>`;
 document.body.append(box);
 const $ = id => document.getElementById(id);
-const zeige = (text, anmelden, wechseln) => { box.hidden = false; $('lt').textContent = text; $('lb').hidden = !anmelden; $('la').hidden = !wechseln; };
+const zeige = (text, anmelden, wechseln, pruefen) => { box.hidden = false; $('lt').textContent = text; $('lb').hidden = $('lf').hidden = !anmelden; $('la').hidden = !wechseln; $('lk').hidden = $('lm').hidden = !pruefen; };
 
 let A, F, auth, fs, nutzer = null, verbunden = false;
 try {
@@ -68,6 +71,7 @@ A.onAuthStateChanged(auth, u => {
   nutzer = u;
   document.querySelectorAll('claude-header').forEach(e => e.zeichnen?.());
   if (!u) return zeige('Melde dich an, um dein Haushaltsbuch zu öffnen.', true);
+  if (!u.emailVerified) return zeige(`Wir haben dir eine E-Mail an ${u.email} geschickt. Öffne den Link darin und komm dann hierher zurück. Schau auch im Spam-Ordner nach.`, false, true, true);
   box.hidden = true;
   if (!verbunden) { verbunden = true; window.KNAUSR.bereit(db); }
 });
@@ -82,6 +86,51 @@ async function anmelden() {
     else if (!/closed|cancelled/.test(e.code)) $('lt').textContent = 'Die Anmeldung hat nicht geklappt. Bitte noch einmal versuchen.';
   } finally { $('lb').disabled = false; }
 }
+// Anmeldung mit E-Mail und Passwort. Das Passwort geht nur an Firebase.
+let neu = false;
+const ziel = () => ({ url: location.origin + location.pathname });
+function modus(n) {
+  neu = n;
+  $('ls').textContent = neu ? 'Konto anlegen' : 'Anmelden';
+  $('ln').textContent = neu ? 'Ich habe schon ein Konto' : 'Erstes Mal hier? Passwort festlegen';
+  $('lv').hidden = neu;
+  $('lp').autocomplete = neu ? 'new-password' : 'current-password';
+  $('lp').minLength = neu ? 8 : 0;
+  $('lt').textContent = neu ? 'Lege ein Passwort mit mindestens 8 Zeichen fest.' : 'Melde dich an, um dein Haushaltsbuch zu öffnen.';
+}
+modus(false);
+const TEXT = {
+  'auth/invalid-credential': 'E-Mail oder Passwort stimmt nicht. Beim ersten Mal musst du zuerst ein Passwort festlegen.',
+  'auth/email-already-in-use': 'Für diese Adresse gibt es schon ein Konto. Melde dich damit an.',
+  'auth/weak-password': 'Das Passwort ist zu einfach. Nimm mindestens 8 Zeichen.',
+  'auth/password-does-not-meet-requirements': 'Das Passwort erfüllt die Vorgaben nicht. Nimm ein längeres mit Buchstaben und Zahlen.',
+  'auth/invalid-email': 'Diese E-Mail-Adresse ist nicht gültig.',
+  'auth/too-many-requests': 'Zu viele Versuche. Bitte warte ein paar Minuten.',
+  'auth/network-request-failed': 'Für die Anmeldung brauchst du Internet.'
+};
+const melden = e => { console.error(e); $('lt').textContent = TEXT[e?.code] || 'Das hat nicht geklappt. Bitte noch einmal versuchen.'; };
+$('ln').onclick = () => modus(!neu);
+$('lf').onsubmit = async e => {
+  e.preventDefault(); $('ls').disabled = true;
+  const mail = $('le').value.trim(), pw = $('lp').value;
+  try {
+    if (neu) await A.sendEmailVerification((await A.createUserWithEmailAndPassword(auth, mail, pw)).user, ziel());
+    else await A.signInWithEmailAndPassword(auth, mail, pw);
+    $('lp').value = '';
+  } catch (x) { melden(x); if (x?.code === 'auth/email-already-in-use') { const t = $('lt').textContent; modus(false); $('lt').textContent = t; } }
+  $('ls').disabled = false;
+};
+$('lv').onclick = async () => {
+  if (!$('le').value.trim() || !$('le').checkValidity()) { $('lt').textContent = 'Trage zuerst deine E-Mail-Adresse ein.'; return $('le').focus(); }
+  try { await A.sendPasswordResetEmail(auth, $('le').value.trim(), ziel()); $('lt').textContent = 'Wenn es zu dieser Adresse ein Konto gibt, bekommst du gleich eine E-Mail. Schau auch im Spam-Ordner nach.'; } catch (x) { melden(x); }
+};
+$('lm').onclick = async () => { try { await A.sendEmailVerification(auth.currentUser, ziel()); $('lt').textContent = 'Die E-Mail ist noch einmal unterwegs. Schau auch im Spam-Ordner nach.'; } catch (x) { melden(x); } };
+$('lk').onclick = async () => {
+  try {
+    await auth.currentUser.reload(); await auth.currentUser.getIdToken(true);
+    if (auth.currentUser.emailVerified) location.reload(); else $('lt').textContent = 'Die Adresse ist noch nicht bestätigt. Öffne zuerst den Link in der E-Mail.';
+  } catch (x) { melden(x); }
+};
 const abmelden = async () => { await A.signOut(auth); location.reload(); };
 $('lb').onclick = anmelden;
 $('la').onclick = abmelden;
