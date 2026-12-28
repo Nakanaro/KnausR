@@ -21,7 +21,8 @@ self.addEventListener('fetch', e => {
     const c = await caches.open(CACHE), alt = await c.match(e.request, { ignoreSearch: u.origin === location.origin });
     if (fest && alt) return alt;
     try {
-      const r = await fetch(e.request);
+      // Eigene Dateien immer frisch prüfen, sonst hält der Browser alte Versionen bis zu 10 Minuten fest
+      const r = u.origin === location.origin ? await fetch(e.request.url, { cache: 'no-cache' }) : await fetch(e.request);
       if (r.ok || r.type === 'opaque') c.put(e.request, r.clone());
       return r;
     } catch (x) {
@@ -31,3 +32,4 @@ self.addEventListener('fetch', e => {
     }
   })());
 });
+// Stand 2
